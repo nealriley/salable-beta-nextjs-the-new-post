@@ -1,0 +1,34 @@
+# Salable API key (sensitive - DO NOT COMMIT)
+.salable-key
+
+# OpenAPI spec files (download from https://beta.salable.app/docs/openapi/scalar)
+openapi.json
+openapi.yaml
+
+# Node.js
+node_modules/
+package-lock.json
+
+# Backup files
+.backup/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor files
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+*.sublime-*
+
+# Logs
+*.log
+npm-debug.log*
+
+# Environment files (if used)
+.env
+.env.local
+.env.*.local
