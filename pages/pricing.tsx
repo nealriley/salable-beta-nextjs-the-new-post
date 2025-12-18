@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, useEffect, useRef } from "react"
 import { useSession } from "next-auth/react"
 import { useRouter } from "next/router"
 import { Button } from "@/components/ui/button"
@@ -45,13 +45,54 @@ const plans: Plan[] = [
 
 export default function PricingPage() {
   const { data: session } = useSession()
-  const { planType, isLoading } = useSubscription()
+  const { planType, subscriptionId, isLoading, refetch } = useSubscription()
   const router = useRouter()
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null)
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false)
+  const [isCancelling, setIsCancelling] = useState(false)
+  const [cancelSuccess, setCancelSuccess] = useState(false)
+  const cancelConfirmRef = useRef<HTMLDivElement>(null)
+
+  // Scroll to cancel confirmation when it appears
+  useEffect(() => {
+    if (showCancelConfirm && cancelConfirmRef.current) {
+      cancelConfirmRef.current.scrollIntoView({ behavior: "smooth", block: "center" })
+    }
+  }, [showCancelConfirm])
 
   // Determine current plan for badge display
   const isFreePlan = session && planType === "free"
   const isUnlimitedPlan = planType === "unlimited"
+
+  const handleCancelSubscription = async () => {
+    if (!subscriptionId) return
+
+    setIsCancelling(true)
+    try {
+      const response = await fetch("/api/cancel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subscriptionId }),
+      })
+
+      if (!response.ok) {
+        const data = await response.json()
+        throw new Error(data.error || "Failed to cancel subscription")
+      }
+
+      setCancelSuccess(true)
+      setShowCancelConfirm(false)
+      // Refetch subscription data after a brief delay to allow Salable to process
+      setTimeout(() => {
+        refetch()
+      }, 1000)
+    } catch (error) {
+      console.error("Cancel error:", error)
+      alert(error instanceof Error ? error.message : "Failed to cancel subscription. Please try again.")
+    } finally {
+      setIsCancelling(false)
+    }
+  }
 
   const handleSubscribe = async (plan: Plan) => {
     if (!session) {
@@ -161,6 +202,21 @@ export default function PricingPage() {
                 <Button className="w-full" disabled>
                   Loading...
                 </Button>
+              ) : isCurrentPlan && plan.planKey === "unlimited" ? (
+                <div className="space-y-3">
+                  <Button className="w-full" variant="secondary" disabled>
+                    Current Plan
+                  </Button>
+                  {!showCancelConfirm && !cancelSuccess && (
+                    <Button
+                      className="w-full text-muted-foreground hover:text-destructive hover:border-destructive/50"
+                      variant="ghost"
+                      onClick={() => setShowCancelConfirm(true)}
+                    >
+                      Cancel Subscription
+                    </Button>
+                  )}
+                </div>
               ) : isCurrentPlan ? (
                 <Button className="w-full" variant="secondary" disabled>
                   Current Plan
@@ -191,6 +247,70 @@ export default function PricingPage() {
           )
         })}
       </div>
+
+      {/* Cancel Confirmation */}
+      {showCancelConfirm && (
+        <div
+          ref={cancelConfirmRef}
+          className="max-w-md mx-auto mb-16 p-6 border border-destructive/50 rounded-sm bg-destructive/5"
+        >
+          <h3 className="font-display text-xl font-bold mb-2 text-destructive">
+            Cancel Subscription?
+          </h3>
+          <p className="text-sm text-muted-foreground mb-6">
+            Are you sure you want to cancel your Unlimited subscription? You&apos;ll lose access to
+            unlimited premium articles and will be moved to the Free plan.
+          </p>
+          <div className="flex gap-3">
+            <Button
+              variant="outline"
+              onClick={() => setShowCancelConfirm(false)}
+              disabled={isCancelling}
+              className="flex-1"
+            >
+              Keep Subscription
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleCancelSubscription}
+              disabled={isCancelling}
+              className="flex-1"
+            >
+              {isCancelling ? "Cancelling..." : "Yes, Cancel"}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Cancel Success Message */}
+      {cancelSuccess && (
+        <div className="max-w-md mx-auto mb-16 p-6 border border-primary/30 rounded-sm bg-primary/5">
+          <div className="flex items-start gap-3">
+            <svg
+              className="h-5 w-5 shrink-0 text-primary mt-0.5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M5 13l4 4L19 7"
+              />
+            </svg>
+            <div>
+              <h3 className="font-display text-lg font-bold mb-1">
+                Subscription Cancelled
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                Your subscription has been cancelled successfully. You&apos;ve been moved to the Free plan.
+                Thank you for being a subscriber!
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Footer note */}
       <div className="text-center">
