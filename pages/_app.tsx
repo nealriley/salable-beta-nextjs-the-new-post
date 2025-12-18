@@ -1,19 +1,20 @@
 import "@/styles/globals.css"
 import type { AppProps } from "next/app"
 import { SessionProvider } from "next-auth/react"
-import { Playfair_Display, Source_Serif_4, Inter } from "next/font/google"
+import { Space_Grotesk, Inter, Newsreader } from "next/font/google"
 import { Layout } from "@/components/layout"
 
-const playfair = Playfair_Display({
-  variable: "--font-playfair",
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-space-grotesk",
   subsets: ["latin"],
   display: "swap",
 })
 
-const sourceSerif = Source_Serif_4({
-  variable: "--font-source-serif",
+const newsreader = Newsreader({
+  variable: "--font-newsreader",
   subsets: ["latin"],
   display: "swap",
+  style: ["normal", "italic"],
 })
 
 const inter = Inter({
@@ -25,7 +26,7 @@ const inter = Inter({
 export default function App({ Component, pageProps: { session, ...pageProps } }: AppProps) {
   return (
     <SessionProvider session={session}>
-      <div className={`${playfair.variable} ${sourceSerif.variable} ${inter.variable} font-sans antialiased`}>
+      <div className={`${spaceGrotesk.variable} ${newsreader.variable} ${inter.variable} font-sans antialiased`}>
         <Layout>
           <Component {...pageProps} />
         </Layout>
