@@ -44,7 +44,7 @@ export default function SuccessPage() {
               <Link href="/articles">Browse Articles</Link>
             </Button>
             <Button variant="outline" asChild>
-              <Link href="/dashboard">View Profile</Link>
+              <Link href="/account">View Account</Link>
             </Button>
           </div>
 

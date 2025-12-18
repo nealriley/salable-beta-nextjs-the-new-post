@@ -2,7 +2,6 @@ import { useState } from "react"
 import { useSession } from "next-auth/react"
 import { useRouter } from "next/router"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { useSubscription } from "@/lib/hooks/useSubscription"
 
@@ -26,7 +25,6 @@ const plans: Plan[] = [
       "Access to all free articles",
       "3 premium article reads per month",
       "Save reading progress",
-      "Basic support",
     ],
     planKey: "free",
   },
@@ -36,11 +34,9 @@ const plans: Plan[] = [
     interval: "month",
     description: "For avid readers and professionals",
     features: [
-      "Everything in Free",
       "Unlimited premium article access",
       "Early access to new content",
       "Priority support",
-      "No ads",
     ],
     planKey: "unlimited",
     highlighted: true,
@@ -49,7 +45,7 @@ const plans: Plan[] = [
 
 export default function PricingPage() {
   const { data: session } = useSession()
-  const { planType, hasActiveSubscription, isLoading } = useSubscription()
+  const { planType, isLoading } = useSubscription()
   const router = useRouter()
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null)
 
@@ -87,48 +83,63 @@ export default function PricingPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-12">
-      <div className="text-center mb-12">
-        <h1 className="text-4xl font-bold mb-4">Simple, Transparent Pricing</h1>
-        <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+    <div className="container mx-auto px-4 py-16">
+      {/* Header */}
+      <header className="text-center mb-16">
+        <h1 className="font-display text-4xl md:text-5xl font-bold mb-4">
+          Simple, Transparent Pricing
+        </h1>
+        <p className="font-serif text-lg text-muted-foreground max-w-xl mx-auto">
           Choose the plan that works best for you. Start free and upgrade anytime.
         </p>
-      </div>
+      </header>
 
-      <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+      {/* Plans */}
+      <div className="grid md:grid-cols-2 gap-8 max-w-3xl mx-auto mb-16">
         {plans.map((plan) => {
           const isCurrentPlan =
             (plan.planKey === "free" && isFreePlan) ||
             (plan.planKey === "unlimited" && isUnlimitedPlan)
 
           return (
-          <Card
-            key={plan.name}
-            className={`relative ${plan.highlighted ? "border-primary shadow-lg" : ""} ${isCurrentPlan ? "ring-2 ring-green-500" : ""}`}
-          >
-            {isCurrentPlan ? (
-              <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 bg-green-600 hover:bg-green-600">
-                Current Plan
-              </Badge>
-            ) : plan.highlighted ? (
-              <Badge className="absolute -top-3 left-1/2 -translate-x-1/2">
-                Most Popular
-              </Badge>
-            ) : null}
-            <CardHeader>
-              <CardTitle className="text-2xl">{plan.name}</CardTitle>
-              <CardDescription>{plan.description}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="mb-6">
-                <span className="text-4xl font-bold">{plan.price}</span>
+            <div
+              key={plan.name}
+              className={`relative p-8 border rounded-sm ${
+                plan.highlighted
+                  ? "border-[var(--premium)] bg-[var(--premium-muted)]"
+                  : "border-border"
+              } ${isCurrentPlan ? "ring-2 ring-[var(--premium)]" : ""}`}
+              data-slot="card"
+            >
+              {/* Badge */}
+              {isCurrentPlan ? (
+                <Badge variant="premium" className="absolute -top-3 left-6">
+                  Current Plan
+                </Badge>
+              ) : plan.highlighted ? (
+                <Badge variant="premium" className="absolute -top-3 left-6">
+                  Most Popular
+                </Badge>
+              ) : null}
+
+              {/* Plan name */}
+              <h3 className="font-display text-2xl font-bold mb-1">{plan.name}</h3>
+              <p className="text-sm text-muted-foreground mb-6">{plan.description}</p>
+
+              {/* Price */}
+              <div className="mb-8">
+                <span className="font-display text-5xl font-bold">{plan.price}</span>
                 <span className="text-muted-foreground">/{plan.interval}</span>
               </div>
-              <ul className="space-y-3">
+
+              {/* Features */}
+              <ul className="space-y-3 mb-8">
                 {plan.features.map((feature, index) => (
-                  <li key={index} className="flex items-center">
+                  <li key={index} className="flex items-start gap-3 text-sm">
                     <svg
-                      className="h-5 w-5 text-primary mr-2 shrink-0"
+                      className={`h-5 w-5 shrink-0 ${
+                        plan.highlighted ? "text-[var(--premium)]" : "text-foreground"
+                      }`}
                       fill="none"
                       viewBox="0 0 24 24"
                       stroke="currentColor"
@@ -140,12 +151,12 @@ export default function PricingPage() {
                         d="M5 13l4 4L19 7"
                       />
                     </svg>
-                    {feature}
+                    <span>{feature}</span>
                   </li>
                 ))}
               </ul>
-            </CardContent>
-            <CardFooter>
+
+              {/* CTA */}
               {isLoading ? (
                 <Button className="w-full" disabled>
                   Loading...
@@ -160,7 +171,11 @@ export default function PricingPage() {
                 </Button>
               ) : (
                 <Button
-                  className="w-full"
+                  className={`w-full ${
+                    plan.highlighted
+                      ? "bg-[var(--premium)] hover:bg-[var(--premium)]/90 text-[var(--premium-foreground)]"
+                      : ""
+                  }`}
                   variant={plan.highlighted ? "default" : "outline"}
                   onClick={() => handleSubscribe(plan)}
                   disabled={loadingPlan !== null}
@@ -172,16 +187,15 @@ export default function PricingPage() {
                     : "Upgrade Now"}
                 </Button>
               )}
-            </CardFooter>
-          </Card>
+            </div>
           )
         })}
       </div>
 
-      <div className="mt-12 text-center text-sm text-muted-foreground">
-        <p>All plans include a 30-day money-back guarantee.</p>
-        <p className="mt-2">
-          Questions? Contact us at support@thenewpost.example
+      {/* Footer note */}
+      <div className="text-center">
+        <p className="text-sm text-muted-foreground">
+          30-day money-back guarantee. Cancel anytime.
         </p>
       </div>
     </div>

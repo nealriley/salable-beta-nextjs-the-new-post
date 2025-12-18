@@ -10,41 +10,61 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { useSubscription } from "@/lib/hooks/useSubscription"
+import { UnlimitedIndicator } from "@/components/premium-indicator"
 
 export function Header() {
   const { data: session, status } = useSession()
+  const { planType } = useSubscription()
+
+  const isUnlimited = planType === "unlimited"
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <div className="container mx-auto flex h-16 items-center justify-between px-4">
-        <Link href="/" className="flex items-center space-x-2">
-          <span className="text-xl font-bold">The New Post</span>
+        {/* Masthead */}
+        <Link href="/" className="flex items-center gap-3">
+          <span className="font-display text-2xl font-bold tracking-tight">
+            The New Post
+          </span>
+          {isUnlimited && <UnlimitedIndicator />}
         </Link>
 
-        <nav className="hidden md:flex items-center space-x-6 text-sm font-medium">
-          <Link href="/articles" className="transition-colors hover:text-foreground/80">
+        {/* Navigation */}
+        <nav className="hidden md:flex items-center gap-8">
+          <Link
+            href="/articles"
+            className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
             Articles
           </Link>
-          <Link href="/pricing" className="transition-colors hover:text-foreground/80">
-            Pricing
+          <Link
+            href="/premium"
+            className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Premium
           </Link>
-          {session && (
-            <Link href="/dashboard" className="transition-colors hover:text-foreground/80">
-              Profile
+          {!isUnlimited && (
+            <Link
+              href="/pricing"
+              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Pricing
             </Link>
           )}
         </nav>
 
-        <div className="flex items-center space-x-4">
+        {/* Auth */}
+        <div className="flex items-center gap-3">
           {status === "loading" ? (
             <div className="h-8 w-8 animate-pulse rounded-full bg-muted" />
           ) : session ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="relative h-8 w-8 rounded-full">
-                  <Avatar className="h-8 w-8">
+                <Button variant="ghost" className="relative h-9 w-9 rounded-full">
+                  <Avatar className="h-9 w-9">
                     <AvatarImage src={session.user.image || undefined} alt={session.user.name || "User"} />
-                    <AvatarFallback>
+                    <AvatarFallback className="font-display text-sm">
                       {session.user.name?.charAt(0).toUpperCase() || "U"}
                     </AvatarFallback>
                   </Avatar>
@@ -61,14 +81,11 @@ export function Header() {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
-                  <Link href="/dashboard">Profile</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
                   <Link href="/account">Account</Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
-                  className="cursor-pointer"
+                  className="cursor-pointer text-muted-foreground"
                   onClick={() => signOut({ callbackUrl: "/" })}
                 >
                   Sign out
@@ -77,11 +94,11 @@ export function Header() {
             </DropdownMenu>
           ) : (
             <>
-              <Button variant="ghost" asChild>
+              <Button variant="ghost" asChild className="text-muted-foreground hover:text-foreground">
                 <Link href="/login">Sign In</Link>
               </Button>
               <Button asChild>
-                <Link href="/pricing">Get Started</Link>
+                <Link href="/pricing">Subscribe</Link>
               </Button>
             </>
           )}

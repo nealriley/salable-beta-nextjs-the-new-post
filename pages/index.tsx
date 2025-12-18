@@ -1,97 +1,163 @@
 import Link from "next/link"
+import { useSession } from "next-auth/react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { getAllArticles } from "@/lib/articles"
+import { FeaturedArticleCard, ArticleCard } from "@/components/article-card"
+import { useSubscription } from "@/lib/hooks/useSubscription"
+import type { GetStaticProps } from "next"
+import type { Article } from "@/lib/articles"
 
-export default function Home() {
+interface HomeProps {
+  featuredArticle: Article
+  recentArticles: Article[]
+}
+
+export default function Home({ featuredArticle, recentArticles }: HomeProps) {
+  const { data: session } = useSession()
+  const { planType } = useSubscription()
+  const isUnlimited = planType === "unlimited"
+
   return (
     <div className="flex flex-col">
-      {/* Hero Section */}
-      <section className="container mx-auto px-4 py-24 text-center">
-        <Badge className="mb-4" variant="secondary">
-          Premium Content Platform
-        </Badge>
-        <h1 className="text-4xl md:text-6xl font-bold tracking-tight mb-6">
-          Welcome to The New Post
-        </h1>
-        <p className="text-xl text-muted-foreground max-w-2xl mx-auto mb-8">
-          Discover premium articles and exclusive content. Start with 3 free premium reads,
-          then upgrade for unlimited access.
-        </p>
-        <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <Button size="lg" asChild>
-            <Link href="/articles">Browse Articles</Link>
-          </Button>
-          <Button size="lg" variant="outline" asChild>
-            <Link href="/pricing">View Pricing</Link>
-          </Button>
-        </div>
-      </section>
-
-      {/* Features Section */}
-      <section className="container mx-auto px-4 py-16">
-        <h2 className="text-3xl font-bold text-center mb-12">How It Works</h2>
-        <div className="grid md:grid-cols-3 gap-8">
-          <Card>
-            <CardHeader>
-              <CardTitle>Free Articles</CardTitle>
-              <CardDescription>
-                Access our collection of free articles anytime, no account needed.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-muted-foreground">
-                Browse and read our free content without signing up.
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>3 Free Premium Reads</CardTitle>
-              <CardDescription>
-                Sign up to get 3 complimentary premium article reads per month.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-muted-foreground">
-                Create a free account and explore our premium content.
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Unlimited Access</CardTitle>
-              <CardDescription>
-                Upgrade to our Unlimited plan for unrestricted reading.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-muted-foreground">
-                Just $12.99/month for unlimited access to all content.
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      <section className="container mx-auto px-4 py-16 text-center">
-        <Card className="max-w-2xl mx-auto">
-          <CardHeader>
-            <CardTitle className="text-2xl">Ready to get started?</CardTitle>
-            <CardDescription>
-              Join thousands of readers enjoying premium content.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+      {/* Hero Section - Editorial */}
+      <section className="container mx-auto px-4 pt-16 pb-12">
+        <div className="max-w-3xl">
+          <p className="text-sm font-medium uppercase tracking-wide text-muted-foreground mb-4">
+            Independent Journalism
+          </p>
+          <h1 className="font-display text-5xl md:text-6xl lg:text-7xl font-bold leading-[1.1] mb-6 text-balance">
+            The New Post
+          </h1>
+          <p className="font-serif text-xl md:text-2xl text-muted-foreground leading-relaxed mb-8 max-w-2xl">
+            Thoughtful perspectives on technology, culture, and the ideas shaping our world.
+            Start with 3 free reads, upgrade anytime.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-4">
             <Button size="lg" asChild>
-              <Link href="/login">Sign Up Free</Link>
+              <Link href="/articles">Start Reading</Link>
             </Button>
-          </CardContent>
-        </Card>
+            <Button size="lg" variant="outline" asChild>
+              <Link href="/pricing">View Plans</Link>
+            </Button>
+          </div>
+        </div>
       </section>
+
+      {/* Divider */}
+      <div className="container mx-auto px-4">
+        <div className="h-px bg-border" />
+      </div>
+
+      {/* Featured Article */}
+      <section className="container mx-auto px-4 py-12">
+        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground mb-8">
+          Featured
+        </p>
+        <FeaturedArticleCard article={featuredArticle} />
+      </section>
+
+      {/* Recent Articles */}
+      <section className="container mx-auto px-4 py-12">
+        <div className="flex items-center justify-between mb-8">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            Recent
+          </p>
+          <Link
+            href="/articles"
+            className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+          >
+            View all
+          </Link>
+        </div>
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {recentArticles.map((article) => (
+            <ArticleCard key={article.slug} article={article} />
+          ))}
+        </div>
+      </section>
+
+      {/* How It Works */}
+      <section className="container mx-auto px-4 py-16">
+        <div className="h-px bg-border mb-16" />
+
+        <div className="max-w-3xl mx-auto text-center mb-12">
+          <h2 className="font-display text-3xl md:text-4xl font-bold mb-4">
+            Simple, Fair Access
+          </h2>
+          <p className="font-serif text-lg text-muted-foreground">
+            Quality journalism should be accessible. We offer flexible ways to read.
+          </p>
+        </div>
+
+        <div className="grid md:grid-cols-3 gap-12 max-w-4xl mx-auto">
+          <div className="text-center">
+            <div className="text-4xl font-display font-bold mb-3">Free</div>
+            <p className="text-sm text-muted-foreground">
+              Browse our free articles anytime. No account required.
+            </p>
+          </div>
+
+          <div className="text-center">
+            <div className="text-4xl font-display font-bold mb-3">3/mo</div>
+            <p className="text-sm text-muted-foreground">
+              Sign up free and unlock 3 premium articles each month.
+            </p>
+          </div>
+
+          <div className="text-center">
+            <div className="flex items-center justify-center gap-2 mb-3">
+              <Badge variant="premium">Unlimited</Badge>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              $12.99/month for unrestricted access to everything.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section - only show for non-unlimited users */}
+      {!isUnlimited && (
+        <section className="container mx-auto px-4 py-16">
+          <div className="h-px bg-border mb-16" />
+
+          <div className="max-w-2xl mx-auto text-center">
+            <h2 className="font-display text-3xl font-bold mb-4">
+              {session ? "Upgrade to Unlimited" : "Start Reading Today"}
+            </h2>
+            <p className="font-serif text-muted-foreground mb-8">
+              {session
+                ? "Get unlimited access to all premium content for $12.99/month."
+                : "Join readers who value thoughtful, independent journalism."
+              }
+            </p>
+            <Button size="lg" asChild>
+              <Link href={session ? "/pricing" : "/login"}>
+                {session ? "View Plans" : "Create Free Account"}
+              </Link>
+            </Button>
+          </div>
+        </section>
+      )}
     </div>
   )
+}
+
+export const getStaticProps: GetStaticProps<HomeProps> = async () => {
+  const articles = getAllArticles()
+
+  // Get a premium article for featured
+  const featuredArticle = articles.find((a) => a.premium) || articles[0]
+
+  // Get remaining articles for recent section (excluding featured)
+  const recentArticles = articles
+    .filter((a) => a.slug !== featuredArticle.slug)
+    .slice(0, 3)
+
+  return {
+    props: {
+      featuredArticle,
+      recentArticles,
+    },
+  }
 }

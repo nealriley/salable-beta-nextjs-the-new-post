@@ -3,8 +3,9 @@ import { useSession } from "next-auth/react"
 import { useState, useEffect } from "react"
 import { getAllArticles, getArticleBySlug, type Article } from "@/lib/articles"
 import { Badge } from "@/components/ui/badge"
+import { PremiumIndicator } from "@/components/premium-indicator"
 import { Paywall } from "@/components/paywall"
-import { useEntitlements } from "@/lib/hooks/useEntitlements"
+import { useSubscription } from "@/lib/hooks/useSubscription"
 
 interface ArticlePageProps {
   article: Article
@@ -41,9 +42,40 @@ function markArticleAsRead(slug: string): void {
   localStorage.setItem(READS_STORAGE_KEY, JSON.stringify({ month: currentMonth, reads }))
 }
 
+// Simple markdown renderer for article content
+function renderContent(content: string) {
+  return content.split("\n").map((line, i) => {
+    if (line.startsWith("# ")) {
+      return <h2 key={i}>{line.slice(2)}</h2>
+    }
+    if (line.startsWith("## ")) {
+      return <h2 key={i}>{line.slice(3)}</h2>
+    }
+    if (line.startsWith("### ")) {
+      return <h3 key={i}>{line.slice(4)}</h3>
+    }
+    if (line.startsWith("- ")) {
+      return <li key={i}>{line.slice(2)}</li>
+    }
+    if (line.startsWith("1. ") || line.startsWith("2. ") || line.startsWith("3. ")) {
+      return <li key={i}>{line.slice(3)}</li>
+    }
+    if (line.startsWith("---")) {
+      return <hr key={i} />
+    }
+    if (line.startsWith("*") && line.endsWith("*")) {
+      return <p key={i} className="italic text-muted-foreground">{line.slice(1, -1)}</p>
+    }
+    if (line.trim() === "") {
+      return null
+    }
+    return <p key={i}>{line}</p>
+  })
+}
+
 export default function ArticlePage({ article }: ArticlePageProps) {
   const { data: session, status } = useSession()
-  const { hasUnlimitedReading, isLoading: entitlementsLoading } = useEntitlements()
+  const { planType, isLoading: subscriptionLoading } = useSubscription()
   const [hasAccess, setHasAccess] = useState(false)
   const [usedReads, setUsedReads] = useState<string[]>([])
 
@@ -54,8 +86,9 @@ export default function ArticlePage({ article }: ArticlePageProps) {
   const readsRemaining = Math.max(0, MAX_FREE_READS - usedReads.length)
   const hasAlreadyReadThis = usedReads.includes(article.slug)
 
-  const isLoading = status === "loading" || entitlementsLoading
+  const isLoading = status === "loading" || subscriptionLoading
   const isLoggedIn = !!session
+  const hasUnlimitedReading = planType === "unlimited"
 
   // Free articles are always accessible
   // Premium articles require: unlimited subscription OR available free reads OR already read this article
@@ -68,114 +101,89 @@ export default function ArticlePage({ article }: ArticlePageProps) {
   }
 
   return (
-    <article className="container mx-auto px-4 py-12 max-w-3xl">
+    <article className="min-h-screen">
       {/* Article Header */}
-      <header className="mb-8">
-        <div className="flex items-center gap-3 mb-4">
-          <Badge variant={article.premium ? "default" : "secondary"}>
-            {article.premium ? "Premium" : "Free"}
-          </Badge>
-          <span className="text-sm text-muted-foreground">{article.readTime}</span>
+      <header className="container mx-auto px-4 pt-12 pb-8 max-w-2xl">
+        {/* Category & Meta */}
+        <div className="flex items-center gap-3 mb-6">
+          {article.premium && <PremiumIndicator size="md" />}
+          <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            {article.tags[0]}
+          </span>
+          <span className="text-muted-foreground">·</span>
+          <span className="text-xs text-muted-foreground">{article.readTime}</span>
         </div>
-        <h1 className="text-4xl font-bold mb-4">{article.title}</h1>
-        <p className="text-xl text-muted-foreground mb-4">{article.excerpt}</p>
-        <div className="flex items-center justify-between text-sm text-muted-foreground border-b pb-4">
-          <span>By {article.author}</span>
-          <span>{new Date(article.publishedAt).toLocaleDateString("en-US", {
-            year: "numeric",
-            month: "long",
-            day: "numeric"
-          })}</span>
+
+        {/* Title */}
+        <h1 className="font-display text-4xl md:text-5xl font-bold leading-tight mb-6 text-balance">
+          {article.title}
+        </h1>
+
+        {/* Excerpt */}
+        <p className="font-serif text-xl text-muted-foreground leading-relaxed mb-8">
+          {article.excerpt}
+        </p>
+
+        {/* Author & Date */}
+        <div className="flex items-center gap-4 pb-8 border-b border-border">
+          <div className="flex-1">
+            <p className="font-medium">{article.author}</p>
+            <time className="text-sm text-muted-foreground" dateTime={article.publishedAt}>
+              {new Date(article.publishedAt).toLocaleDateString("en-US", {
+                year: "numeric",
+                month: "long",
+                day: "numeric"
+              })}
+            </time>
+          </div>
         </div>
       </header>
 
-      {/* Article Content or Paywall */}
-      {isLoading ? (
-        <div className="animate-pulse space-y-4">
-          <div className="h-4 bg-muted rounded w-full" />
-          <div className="h-4 bg-muted rounded w-5/6" />
-          <div className="h-4 bg-muted rounded w-4/6" />
-        </div>
-      ) : canViewContent ? (
-        <div className="prose prose-gray dark:prose-invert max-w-none">
-          {/* Render markdown content */}
-          {article.content.split("\n").map((paragraph, i) => {
-            if (paragraph.startsWith("# ")) {
-              return <h1 key={i} className="text-3xl font-bold mt-8 mb-4">{paragraph.slice(2)}</h1>
-            }
-            if (paragraph.startsWith("## ")) {
-              return <h2 key={i} className="text-2xl font-semibold mt-6 mb-3">{paragraph.slice(3)}</h2>
-            }
-            if (paragraph.startsWith("### ")) {
-              return <h3 key={i} className="text-xl font-semibold mt-4 mb-2">{paragraph.slice(4)}</h3>
-            }
-            if (paragraph.startsWith("- ")) {
-              return <li key={i} className="ml-4">{paragraph.slice(2)}</li>
-            }
-            if (paragraph.startsWith("1. ") || paragraph.startsWith("2. ") || paragraph.startsWith("3. ")) {
-              return <li key={i} className="ml-4 list-decimal">{paragraph.slice(3)}</li>
-            }
-            if (paragraph.startsWith("---")) {
-              return <hr key={i} className="my-8" />
-            }
-            if (paragraph.startsWith("*") && paragraph.endsWith("*")) {
-              return <p key={i} className="italic text-muted-foreground">{paragraph.slice(1, -1)}</p>
-            }
-            if (paragraph.trim() === "") {
-              return <br key={i} />
-            }
-            return <p key={i} className="mb-4">{paragraph}</p>
-          })}
-        </div>
-      ) : (
-        <>
-          {/* Show teaser content */}
-          <div className="prose prose-gray dark:prose-invert max-w-none mb-8">
-            {article.content
-              .split("\n")
-              .slice(0, 15)
-              .map((paragraph, i) => {
-                if (paragraph.startsWith("# ")) {
-                  return <h1 key={i} className="text-3xl font-bold mt-8 mb-4">{paragraph.slice(2)}</h1>
-                }
-                if (paragraph.startsWith("## ")) {
-                  return <h2 key={i} className="text-2xl font-semibold mt-6 mb-3">{paragraph.slice(3)}</h2>
-                }
-                if (paragraph.startsWith("### ")) {
-                  return <h3 key={i} className="text-xl font-semibold mt-4 mb-2">{paragraph.slice(4)}</h3>
-                }
-                if (paragraph.trim() === "") {
-                  return <br key={i} />
-                }
-                return <p key={i} className="mb-4">{paragraph}</p>
-              })}
+      {/* Article Content */}
+      <div className="container mx-auto px-4 max-w-2xl">
+        {isLoading ? (
+          <div className="animate-pulse space-y-4 py-8">
+            <div className="h-4 bg-muted rounded w-full" />
+            <div className="h-4 bg-muted rounded w-full" />
+            <div className="h-4 bg-muted rounded w-5/6" />
+            <div className="h-4 bg-muted rounded w-full" />
+            <div className="h-4 bg-muted rounded w-4/6" />
           </div>
-
-          {/* Gradient fade effect */}
-          <div className="relative">
-            <div className="absolute inset-x-0 -top-20 h-20 bg-gradient-to-t from-background to-transparent" />
+        ) : canViewContent ? (
+          <div className="prose py-8">
+            {renderContent(article.content)}
           </div>
+        ) : (
+          <>
+            {/* Teaser content with fade */}
+            <div className="prose py-8 content-fade">
+              {renderContent(article.content.split("\n").slice(0, 15).join("\n"))}
+            </div>
 
-          {/* Paywall */}
-          <Paywall
-            isLoggedIn={isLoggedIn}
-            hasReadsRemaining={readsRemaining > 0}
-            readsRemaining={readsRemaining}
-            onContinueReading={handleContinueReading}
-          />
-        </>
-      )}
+            {/* Paywall */}
+            <Paywall
+              isLoggedIn={isLoggedIn}
+              hasReadsRemaining={readsRemaining > 0}
+              readsRemaining={readsRemaining}
+              onContinueReading={handleContinueReading}
+            />
+          </>
+        )}
 
-      {/* Tags */}
-      <footer className="mt-12 pt-6 border-t">
-        <div className="flex flex-wrap gap-2">
-          {article.tags.map((tag) => (
-            <Badge key={tag} variant="outline">
-              {tag}
-            </Badge>
-          ))}
-        </div>
-      </footer>
+        {/* Tags */}
+        <footer className="py-12 border-t border-border">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground mb-4">
+            Topics
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {article.tags.map((tag) => (
+              <Badge key={tag} variant="secondary" className="font-normal">
+                {tag}
+              </Badge>
+            ))}
+          </div>
+        </footer>
+      </div>
     </article>
   )
 }
